@@ -23,6 +23,10 @@ const {
 router.post("/login", crmLogin);
 router.get("/session", staffAuth, (req, res) => res.json({ staff: req.staff }));
 const deleteClient = require("../controllers/crmDeletionController");
+const dashboardRole = (...roles) => (req, res, next) => {
+  if (req.staff?.admin || roles.includes(req.staff?.role)) return next();
+  return res.status(403).json({ message: "This CRM dashboard is not available for your staff role." });
+};
 const setupDashboardEdit = (req, res, next) => {
   if (!req.staff?.admin && req.staff?.role !== "SES") {
     return res.status(403).json({ message: "Only setup staff or an administrator can edit setup clients here" });
@@ -35,13 +39,13 @@ const setupDashboardEdit = (req, res, next) => {
   next();
 };
 router.delete("/:kind/:id", staffAuth, deleteClient);
-router.get("/clients", staffAuth, getClients);
+router.get("/clients", staffAuth, dashboardRole("SES"), permit("viewRecords"), getClients);
 router.post("/clients", staffAuth, permit("setup.create"), createClient);
 router.put("/clients/:id", staffAuth, permit("setup.edit"), setupDashboardEdit, updateClient);
-router.get("/ads-clients", staffAuth, getAdsClients);
+router.get("/ads-clients", staffAuth, dashboardRole("CSS"), permit("viewRecords"), getAdsClients);
 router.post("/ads-clients", staffAuth, permit("ads.create"), createAdsClient);
 router.put("/ads-clients/:id", staffAuth, permit("ads.edit"), updateAdsClient);
-router.get("/verification-clients", staffAuth, getVerificationClients);
+router.get("/verification-clients", staffAuth, dashboardRole(), permit("viewRecords"), getVerificationClients);
 router.post("/verification-clients", staffAuth, permit("verification.create"), createVerificationClient);
 router.put("/verification-clients/:id", staffAuth, permit("verification.edit"), updateVerificationClient);
 router.get(
